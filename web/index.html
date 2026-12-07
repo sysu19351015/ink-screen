@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1c1e1d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>InkFrame — 墨水屏无线相框</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/icons/icon.svg" alt="InkFrame" class="brand-logo" />
+      <div>
+        <h1 id="deviceTitle">InkFrame</h1>
+        <p class="subtitle" id="statusLine">正在连接设备...</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge" id="modeBadge">模拟模式</span>
+      <button class="icon-btn" id="themeToggle" title="切换深浅色主题" aria-label="切换主题">◐</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Built-in E-Paper Hardware Simulator -->
+    <section class="card simulator-card" id="simulatorSection">
+      <div class="card-header">
+        <div>
+          <h2>墨水屏实时模拟器</h2>
+          <p class="hint" id="simMeta">800×480 · 4 灰阶 (2-bit)</p>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-sm" id="simPrevBtn" title="上一张">◀</button>
+          <button class="btn btn-sm" id="simNextBtn" title="下一张">▶</button>
+          <button class="btn btn-sm" id="simRefreshBtn" title="模拟全刷">⟳ 全刷</button>
+        </div>
+      </div>
+
+      <div class="epaper-bezel" id="epaperBezel">
+        <div class="epaper-mat">
+          <div class="epaper-screen-wrap">
+            <canvas id="simulatorCanvas" width="800" height="480"></canvas>
+            <div class="epaper-flash-overlay" id="flashOverlay" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="bezel-footer">
+          <span class="led" id="simLed"></span>
+          <span id="simStatusText">待机 · 零功耗保持画面</span>
+          <span id="simBattery">🔋 94%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="upload" role="tab" aria-selected="true">📷 上传与预览</button>
+      <button class="tab" data-tab="gallery" role="tab" aria-selected="false">🖼️ 相册管理 <span class="pill" id="galleryCount">0</span></button>
+      <button class="tab" data-tab="settings" role="tab" aria-selected="false">⚙️ 轮播与设备</button>
+    </nav>
+
+    <!-- Tab 1: Upload, Crop & Real-time Dither Preview -->
+    <section class="tab-panel active" id="tab-upload" role="tabpanel">
+      <div class="card">
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/*" multiple hidden />
+          <div class="dropzone-icon">🖼️</div>
+          <p class="dropzone-title">点击选择照片，或拖拽到这里</p>
+          <p class="hint">支持单张精细裁剪，或一次选择多张照片批量转换上传</p>
+          <button class="btn btn-primary" id="pickFilesBtn" type="button">从手机相册选择</button>
+        </div>
+
+        <!-- Batch Queue Strip (shown when >= 1 file selected) -->
+        <div class="queue-strip hidden" id="queueStrip">
+          <div class="queue-header">
+            <strong id="queueTitle">待处理队列 (0)</strong>
+            <div class="btn-group">
+              <button class="btn btn-sm" id="addMoreBtn" type="button">+ 继续添加</button>
+              <button class="btn btn-sm btn-danger" id="clearQueueBtn" type="button">清空</button>
+            </div>
+          </div>
+          <div class="queue-list" id="queueList"></div>
+        </div>
+      </div>
+
+      <!-- Interactive Cropper + Live E-Paper Preview -->
+      <div class="editor-grid hidden" id="editorGrid">
+        <div class="card">
+          <div class="card-header">
+            <h3>1. 裁剪与构图</h3>
+            <div class="btn-group">
+              <button class="btn btn-sm" id="rotateLeftBtn" type="button">↺ -90°</button>
+              <button class="btn btn-sm" id="rotateRightBtn" type="button">↻ +90°</button>
+              <button class="btn btn-sm" id="resetCropBtn" type="button">重置</button>
+            </div>
+          </div>
+          <div class="canvas-stage">
+            <canvas id="cropCanvas"></canvas>
+          </div>
+          <div class="control-row">
+            <label for="zoomRange">缩放 <span id="zoomVal">100%</span></label>
+            <input type="range" id="zoomRange" min="1" max="3.5" step="0.02" value="1" />
+          </div>
+          <p class="hint">提示：在画布上拖动平移，双指捏合或滚轮缩放</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>2. 墨水屏实时效果预览</h3>
+            <span class="hint" id="frameSizeInfo">48 KB</span>
+          </div>
+          <div class="canvas-stage epaper-preview-stage">
+            <canvas id="previewCanvas" width="800" height="480"></canvas>
+          </div>
+
+          <div class="controls-grid">
+            <div class="control-row">
+              <label for="bppSelect">色彩深度</label>
+              <select id="bppSelect">
+                <option value="2" selected>4 灰阶 (2-bit · 细腻照片)</option>
+                <option value="1">黑白 2 色 (1-bit · 极速清晰)</option>
+              </select>
+            </div>
+
+            <div class="control-row">
+              <label for="algoSelect">抖动算法</label>
+              <select id="algoSelect">
+                <option value="floyd-steinberg">Floyd-Steinberg（经典自然）</option>
+                <option value="atkinson">Atkinson（高对比清晰）</option>
+                <option value="bayer">Bayer 4×4（复古网点）</option>
+                <option value="threshold">无抖动（纯阈值）</option>
+              </select>
+            </div>
+
+            <div class="control-row">
+              <label for="brightnessRange">亮度 <span id="brightnessVal">0</span></label>
+              <input type="range" id="brightnessRange" min="-60" max="60" step="1" value="0" />
+            </div>
+
+            <div class="control-row">
+              <label for="contrastRange">对比度 <span id="contrastVal">10</span></label>
+              <input type="range" id="contrastRange" min="-60" max="60" step="1" value="10" />
+            </div>
+
+            <div class="control-row">
+              <label for="gammaRange">Gamma <span id="gammaVal">1.0</span></label>
+              <input type="range" id="gammaRange" min="0.5" max="2.0" step="0.05" value="1.0" />
+            </div>
+
+            <div class="control-row checkbox-row">
+              <label>
+                <input type="checkbox" id="invertCheck" />
+                反色（黑底白字）
+              </label>
+              <label>
+                <input type="checkbox" id="paperTintCheck" checked />
+                模拟真实纸张底色
+              </label>
+            </div>
+          </div>
+
+          <div class="upload-actions">
+            <button class="btn btn-primary btn-lg" id="uploadCurrentBtn" type="button">推送当前照片上屏</button>
+            <button class="btn btn-secondary btn-lg hidden" id="uploadAllBtn" type="button">批量上传全部队列</button>
+          </div>
+
+          <div class="progress-wrap hidden" id="uploadProgressWrap">
+            <div class="progress-bar"><div class="progress-fill" id="uploadProgressFill"></div></div>
+            <p class="hint" id="uploadProgressText">准备上传...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Gallery Management -->
+    <section class="tab-panel" id="tab-gallery" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>设备相册</h3>
+            <p class="hint">点击上屏、调整轮播顺序或删除不需要的照片</p>
+          </div>
+          <button class="btn btn-sm" id="refreshGalleryBtn" type="button">刷新列表</button>
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+        <div class="empty-state hidden" id="galleryEmpty">
+          <p>相册里还没有照片，去「上传与预览」添加第一张吧！</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Slideshow & Device Settings -->
+    <section class="tab-panel" id="tab-settings" role="tabpanel">
+      <form class="card settings-form" id="settingsForm">
+        <div class="card-header">
+          <h3>轮播与硬件设置</h3>
+          <button class="btn btn-primary" type="submit">保存设置</button>
+        </div>
+
+        <div class="settings-section">
+          <h4>屏幕与设备</h4>
+          <div class="form-grid">
+            <div class="control-row">
+              <label for="deviceNameInput">相框名称</label>
+              <input type="text" id="deviceNameInput" maxlength="32" placeholder="InkFrame" />
+            </div>
+            <div class="control-row">
+              <label for="panelPresetSelect">墨水屏尺寸预设</label>
+              <select id="panelPresetSelect"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>自动轮播</h4>
+          <div class="form-grid">
+            <div class="control-row checkbox-row">
+              <label>
+                <input type="checkbox" id="slideshowEnabledCheck" />
+                启用多图自动轮播
+              </label>
+            </div>
+            <div class="control-row">
+              <label for="intervalInput">切换间隔（分钟）</label>
+              <input type="number" id="intervalInput" min="1" max="1440" value="30" />
+            </div>
+            <div class="control-row">
+              <label for="orderSelect">播放顺序</label>
+              <select id="orderSelect">
+                <option value="sequential">按相册顺序轮播</option>
+                <option value="random">随机抽取</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h4>夜间免打扰与省电</h4>
+          <div class="form-grid">
+            <div class="control-row checkbox-row">
+              <label>
+                <input type="checkbox" id="quietHoursCheck" />
+                启用夜间免打扰（该时段不刷新屏幕）
+              </label>
+            </div>
+            <div class="control-row">
+              <label for="quietStartInput">免打扰开始时间</label>
+              <input type="time" id="quietStartInput" value="23:00" />
+            </div>
+            <div class="control-row">
+              <label for="quietEndInput">免打扰结束时间</label>
+              <input type="time" id="quietEndInput" value="07:00" />
+            </div>
+            <div class="control-row checkbox-row">
+              <label>
+                <input type="checkbox" id="deepSleepCheck" />
+                ESP32-S3 启用深度睡眠（Deep Sleep 电池超长续航）
+              </label>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
