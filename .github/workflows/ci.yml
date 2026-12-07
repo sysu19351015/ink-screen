@@ -1,0 +1,38 @@
+name: InkFrame CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-web-and-server:
+    name: Unit & Integration Tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run zero-dependency test suite
+        run: npm test
+      - name: Verify web-to-LittleFS asset bundler
+        run: npm run build:assets
+
+  firmware-build:
+    name: ESP32-S3 Firmware Build (PlatformIO)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PlatformIO CLI
+        run: pip install --upgrade platformio
+      - name: Compile default ESP32-S3 7.5" firmware
+        working-directory: firmware
+        run: pio run -e esp32s3_7in5_v2
