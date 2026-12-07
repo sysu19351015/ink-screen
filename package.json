@@ -1,0 +1,24 @@
+{
+  "name": "inkframe-epaper",
+  "version": "1.0.0",
+  "description": "Beginner-friendly ESP32-S3 B&W and 4-grayscale e-paper wireless photo frame with PWA, simulator, and zero-dependency Node.js demo server",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test tests/*.test.js",
+    "build:assets": "node scripts/build-web-assets.js"
+  },
+  "keywords": [
+    "esp32-s3",
+    "epaper",
+    "e-ink",
+    "dithering",
+    "photo-frame",
+    "pwa",
+    "gxepd2"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
