@@ -1,0 +1,24 @@
+{
+  "name": "InkFrame 墨水屏无线相框",
+  "short_name": "InkFrame",
+  "description": "ESP32-S3 黑白 / 4灰阶电子墨水屏无线相框控制端",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f4ef",
+  "theme_color": "#1c1e1d",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
