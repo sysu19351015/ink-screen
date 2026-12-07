@@ -1,0 +1,23 @@
+# Node.js
+node_modules/
+npm-debug.log*
+.server-data/
+
+# PlatformIO / ESP32
+firmware/.pio/
+firmware/.vscode/
+firmware/include/web_assets.h
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Logs & Temp
+*.log
+tmp/
+dist/
+coverage/
