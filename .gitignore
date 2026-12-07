@@ -6,6 +6,7 @@ npm-debug.log*
 # PlatformIO / ESP32
 firmware/.pio/
 firmware/.vscode/
+firmware/data/
 firmware/include/web_assets.h
 
 # OS & Editors
