@@ -1,4 +1,4 @@
-const CACHE_NAME = 'inkframe-pwa-v1';
+const CACHE_NAME = 'inkframe-pwa-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -16,6 +16,12 @@ const STATIC_ASSETS = [
   '/js/simulator.js',
   '/js/api.js',
   '/js/app.js',
+  '/js/studio/qr-encoder.js',
+  '/js/studio/quotes-data.js',
+  '/js/studio/calendar-utils.js',
+  '/js/studio/card-renderers.js',
+  '/js/studio/doodle-board.js',
+  '/js/studio/studio-controller.js',
   '/icons/icon.svg'
 ];
 

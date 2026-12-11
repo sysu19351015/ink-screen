@@ -629,3 +629,138 @@ body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* 4-column navigation & Creative Studio */
+.tabs-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 520px) {
+  .tabs-4 .tab {
+    font-size: 0.78rem;
+    padding: 9px 4px;
+  }
+}
+
+.studio-mode-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mode-chip {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.mode-chip.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 820px) {
+  .studio-grid {
+    grid-template-columns: 1.25fr 1fr;
+    align-items: start;
+  }
+}
+
+.studio-canvas-wrap {
+  margin-bottom: 10px;
+}
+
+#studioCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.studio-push-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.studio-push-bar select {
+  padding: 11px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.86rem;
+}
+
+.studio-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.studio-panel h4 {
+  margin: 0;
+  font-size: 0.96rem;
+}
+
+.studio-panel textarea,
+.studio-panel input[type="date"] {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.ink-palette {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ink-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+.ink-swatch.active {
+  border-color: #d97706;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #d97706;
+  transform: scale(1.08);
+}
+
+.inline-input {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-input input {
+  flex: 1;
+}

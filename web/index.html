@@ -57,10 +57,11 @@
     </section>
 
     <!-- Main Navigation Tabs -->
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="upload" role="tab" aria-selected="true">📷 上传与预览</button>
-      <button class="tab" data-tab="gallery" role="tab" aria-selected="false">🖼️ 相册管理 <span class="pill" id="galleryCount">0</span></button>
-      <button class="tab" data-tab="settings" role="tab" aria-selected="false">⚙️ 轮播与设备</button>
+    <nav class="tabs tabs-4" role="tablist">
+      <button class="tab active" data-tab="upload" role="tab" aria-selected="true">📷 上传照片</button>
+      <button class="tab" data-tab="studio" role="tab" aria-selected="false">✨ 创意工坊</button>
+      <button class="tab" data-tab="gallery" role="tab" aria-selected="false">🖼️ 相册 <span class="pill" id="galleryCount">0</span></button>
+      <button class="tab" data-tab="settings" role="tab" aria-selected="false">⚙️ 设置</button>
     </nav>
 
     <!-- Tab 1: Upload, Crop & Real-time Dither Preview -->
@@ -176,7 +177,177 @@
       </div>
     </section>
 
-    <!-- Tab 2: Gallery Management -->
+    <!-- Tab 2: Creative Studio (Community-Inspired E-Paper Modes) -->
+    <section class="tab-panel" id="tab-studio" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>✨ 墨水屏创意工坊</h3>
+            <p class="hint">灵感来自 TRMNL、文学时钟与手绘留言板——不用找图，一键生成精美墨水屏卡片上屏</p>
+          </div>
+        </div>
+
+        <div class="studio-mode-bar" id="studioModeBar">
+          <button class="mode-chip active" data-mode="doodle" type="button">✍️ 手绘留言板</button>
+          <button class="mode-chip" data-mode="calendar" type="button">📅 日历倒计时</button>
+          <button class="mode-chip" data-mode="quote" type="button">📜 每日诗词</button>
+          <button class="mode-chip" data-mode="dashboard" type="button">🌤️ 桌面仪表盘</button>
+          <button class="mode-chip" data-mode="wifi" type="button">📶 访客 Wi-Fi 码</button>
+        </div>
+
+        <div class="studio-grid">
+          <!-- Studio Live Canvas -->
+          <div class="studio-stage-col">
+            <div class="canvas-stage epaper-preview-stage studio-canvas-wrap">
+              <canvas id="studioCanvas" width="800" height="480"></canvas>
+            </div>
+            <div class="studio-push-bar">
+              <select id="studioBppSelect" aria-label="色彩深度">
+                <option value="2" selected>4 灰阶 (2-bit)</option>
+                <option value="1">黑白 2 色 (1-bit · 锐利)</option>
+              </select>
+              <button class="btn btn-primary btn-lg" id="studioPushBtn" type="button">一键推送到墨水屏</button>
+            </div>
+          </div>
+
+          <!-- Studio Mode Controls -->
+          <div class="studio-controls-col">
+            <!-- Mode 1: Doodle & Family Memo -->
+            <div class="studio-panel" data-studio-panel="doodle">
+              <h4>手绘涂鸦与家庭留言</h4>
+              <p class="hint">在左侧画布上直接用手指/鼠标涂鸦，支持 4 档墨水灰阶</p>
+              <div class="ink-palette" id="inkPalette">
+                <button class="ink-swatch active" data-color="#000000" style="background:#000000" title="纯黑墨" type="button"></button>
+                <button class="ink-swatch" data-color="#555555" style="background:#555555" title="深灰墨" type="button"></button>
+                <button class="ink-swatch" data-color="#aaaaaa" style="background:#aaaaaa" title="浅灰墨" type="button"></button>
+                <button class="ink-swatch" data-color="#ffffff" style="background:#ffffff" title="橡皮擦" type="button"></button>
+              </div>
+              <div class="control-row">
+                <label for="brushSizeRange">笔刷粗细 <span id="brushSizeVal">6px</span></label>
+                <input type="range" id="brushSizeRange" min="2" max="28" value="6" />
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-sm" id="doodleUndoBtn" type="button">↩ 撤销</button>
+                <button class="btn btn-sm" data-template="blank" type="button">白纸</button>
+                <button class="btn btn-sm" data-template="dots" type="button">点阵本</button>
+                <button class="btn btn-sm" data-template="memo" type="button">留言板</button>
+                <button class="btn btn-sm" data-template="dnd" type="button">请勿打扰</button>
+              </div>
+              <div class="control-row">
+                <label for="doodleStampInput">快捷文字印章</label>
+                <div class="inline-input">
+                  <input type="text" id="doodleStampInput" placeholder="例如：下楼买咖啡，10分钟回" maxlength="28" />
+                  <button class="btn btn-sm" id="doodleStampBtn" type="button">盖章</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 2: Calendar & Countdown -->
+            <div class="studio-panel hidden" data-studio-panel="calendar">
+              <h4>极简日历与倒计时</h4>
+              <div class="control-row">
+                <label for="calTitleInput">倒计时事件</label>
+                <input type="text" id="calTitleInput" value="新年倒计时" maxlength="20" />
+              </div>
+              <div class="control-row">
+                <label for="calDateInput">目标日期</label>
+                <input type="date" id="calDateInput" />
+              </div>
+              <div class="control-row">
+                <label for="calMottoInput">底部格言</label>
+                <input type="text" id="calMottoInput" value="保持专注，日拱一卒" maxlength="26" />
+              </div>
+            </div>
+
+            <!-- Mode 3: Literary Quote & Daily Poetry -->
+            <div class="studio-panel hidden" data-studio-panel="quote">
+              <h4>每日诗词 / 文学名言</h4>
+              <div class="btn-group">
+                <button class="btn btn-sm" id="quoteDailyBtn" type="button">今日推荐</button>
+                <button class="btn btn-sm" id="quoteRandomBtn" type="button">🎲 换一首</button>
+              </div>
+              <div class="control-row">
+                <label for="quoteTextInput">正文（支持换行）</label>
+                <textarea id="quoteTextInput" rows="3">行到水穷处，
+坐看云起时。</textarea>
+              </div>
+              <div class="form-grid">
+                <div class="control-row">
+                  <label for="quoteAuthorInput">作者</label>
+                  <input type="text" id="quoteAuthorInput" value="王维" maxlength="16" />
+                </div>
+                <div class="control-row">
+                  <label for="quoteSourceInput">出处</label>
+                  <input type="text" id="quoteSourceInput" value="终南别业" maxlength="20" />
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="control-row">
+                  <label for="quoteSealInput">印章（2字）</label>
+                  <input type="text" id="quoteSealInput" value="摩诘" maxlength="2" />
+                </div>
+                <div class="control-row checkbox-row">
+                  <label>
+                    <input type="checkbox" id="quoteVerticalCheck" />
+                    竖排古风排版
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 4: TRMNL-Style Desk Dashboard -->
+            <div class="studio-panel hidden" data-studio-panel="dashboard">
+              <h4>桌面极简天气与待办仪表盘</h4>
+              <div class="control-row">
+                <label for="dashCityInput">城市天气（Open-Meteo 实时）</label>
+                <div class="inline-input">
+                  <input type="text" id="dashCityInput" value="广州" placeholder="输入城市名，如 北京/上海/广州" />
+                  <button class="btn btn-sm" id="dashFetchWeatherBtn" type="button">刷新天气</button>
+                </div>
+                <p class="hint" id="dashWeatherMeta">点击「刷新天气」拉取实时气象，离线时自动使用演示数据</p>
+              </div>
+              <div class="control-row">
+                <label for="dashStatusInput">桌面状态牌</label>
+                <input type="text" id="dashStatusInput" value="深度专注中 · 请勿打扰" maxlength="20" />
+              </div>
+              <div class="control-row">
+                <label for="dashTodosInput">今日待办（每行一条，行首加 [x] 表示已完成）</label>
+                <textarea id="dashTodosInput" rows="5">[x] 完成 ESP32-S3 墨水屏相框调试
+[ ] 挑选周末旅行照片并推送上屏
+[ ] 阅读 30 分钟技术书籍
+[ ] 晚上慢跑 5 公里</textarea>
+              </div>
+            </div>
+
+            <!-- Mode 5: Guest Wi-Fi QR Code Card -->
+            <div class="studio-panel hidden" data-studio-panel="wifi">
+              <h4>访客 Wi-Fi 扫码卡片</h4>
+              <p class="hint">放在客厅/书房，朋友手机相机一扫即可免输密码连 Wi-Fi</p>
+              <div class="control-row">
+                <label for="wifiTitleInput">卡片标题</label>
+                <input type="text" id="wifiTitleInput" value="欢迎光临 · 扫码连 Wi-Fi" maxlength="16" />
+              </div>
+              <div class="control-row">
+                <label for="wifiSsidInput">Wi-Fi 名称 (SSID)</label>
+                <input type="text" id="wifiSsidInput" value="InkFrame-Guest" maxlength="32" />
+              </div>
+              <div class="control-row">
+                <label for="wifiPassInput">Wi-Fi 密码（留空为免密开放网络）</label>
+                <input type="text" id="wifiPassInput" value="Welcome2026" maxlength="32" />
+              </div>
+              <div class="control-row checkbox-row">
+                <label>
+                  <input type="checkbox" id="wifiShowPassCheck" checked />
+                  在卡片上明文显示密码
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Gallery Management -->
     <section class="tab-panel" id="tab-gallery" role="tabpanel">
       <div class="card">
         <div class="card-header">
