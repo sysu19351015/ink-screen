@@ -4,6 +4,7 @@
  */
 
 import { buildMonthGrid, computeCountdownDays, getYearProgress } from './calendar-utils.js';
+import { formatWifiQrPayload, generateQrMatrix } from './qr-encoder.js';
 
 const FONT_SANS = '"PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif';
 const FONT_SERIF = '"Songti SC", "STSong", "SimSun", Georgia, serif';
@@ -326,4 +327,151 @@ export function renderQuoteCard(
   } else {
     ctx.fillText(stampText, sx + stampSize / 2, sy + stampSize / 2);
   }
+}
+
+/**
+ * 3. Guest Wi-Fi Scannable QR Code Card (100% pure JS QR, crisp 1-bit pixel alignment)
+ */
+export function renderWifiQrCard(
+  canvas,
+  {
+    ssid = 'MyHomeWiFi',
+    password = '',
+    auth = 'WPA',
+    title = '欢迎光临 · 扫码连 Wi-Fi',
+    subtitle = '使用手机相机或微信扫描右侧二维码即可一键联网',
+    showPassword = true
+  } = {}
+) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const pad = drawPaperFrame(ctx, w, h);
+
+  const payload = formatWifiQrPayload({ ssid: ssid || 'InkFrame-Guest', password, auth });
+  const qr = generateQrMatrix(payload);
+  const quiet = 3; // Quiet zone modules around QR code
+  const totalMods = qr.size + quiet * 2;
+  const isPortrait = h > w;
+
+  let qrBoxSize;
+  let qrX;
+  let qrY;
+
+  if (isPortrait) {
+    qrBoxSize = Math.floor((Math.min(w - pad * 2 - 48, h * 0.48)) / totalMods) * totalMods;
+    qrX = Math.round((w - qrBoxSize) / 2);
+    qrY = Math.round(h - pad - qrBoxSize - 28);
+  } else {
+    qrBoxSize = Math.floor((Math.min(h - pad * 2 - 44, w * 0.44)) / totalMods) * totalMods;
+    qrX = Math.round(w - pad - qrBoxSize - 28);
+    qrY = Math.round((h - qrBoxSize) / 2);
+  }
+
+  const cell = qrBoxSize / totalMods;
+
+  // Draw QR border & crisp pixel-aligned modules
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(qrX, qrY, qrBoxSize, qrBoxSize);
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(qrX, qrY, qrBoxSize, qrBoxSize);
+
+  ctx.fillStyle = '#000000';
+  for (let r = 0; r < qr.size; r++) {
+    for (let c = 0; c < qr.size; c++) {
+      if (qr.modules[r][c]) {
+        ctx.fillRect(
+          Math.round(qrX + (c + quiet) * cell),
+          Math.round(qrY + (r + quiet) * cell),
+          Math.ceil(cell),
+          Math.ceil(cell)
+        );
+      }
+    }
+  }
+
+  // Draw Wi-Fi metadata column
+  const textX = pad + 28;
+  const textW = isPortrait ? w - pad * 2 - 56 : qrX - textX - 24;
+  const scale = Math.min(textW / 340, h / 420);
+
+  ctx.fillStyle = '#000000';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+
+  // Badge pill
+  const badgeH = Math.max(24, Math.round(30 * scale));
+  ctx.fillRect(textX, pad + 24, Math.round(132 * scale), badgeH);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 ${Math.max(12, Math.round(14 * scale))}px ${FONT_SANS}`;
+  ctx.fillText('GUEST WI-FI', textX + 12, pad + 24 + Math.round(badgeH * 0.24));
+
+  // Title
+  ctx.fillStyle = '#000000';
+  const titleY = pad + 24 + badgeH + Math.round(18 * scale);
+  const titleSize = Math.max(20, Math.round(30 * scale));
+  ctx.font = `800 ${titleSize}px ${FONT_SANS}`;
+  ctx.fillText((title || '欢迎光临').slice(0, 16), textX, titleY);
+
+  // Subtitle
+  const subY = titleY + titleSize + Math.round(14 * scale);
+  ctx.fillStyle = '#444444';
+  const subSize = Math.max(12, Math.round(15 * scale));
+  ctx.font = `500 ${subSize}px ${FONT_SANS}`;
+  wrapText(ctx, subtitle, textX, subY, textW, subSize * 1.45, 2);
+
+  // SSID & Password card
+  const infoY = subY + Math.round(subSize * 3.5);
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(textX, infoY);
+  ctx.lineTo(textX + textW, infoY);
+  ctx.stroke();
+
+  const labelFont = `600 ${Math.max(11, Math.round(13 * scale))}px ${FONT_SANS}`;
+  const valueFont = `700 ${Math.max(16, Math.round(22 * scale))}px monospace`;
+
+  ctx.fillStyle = '#555555';
+  ctx.font = labelFont;
+  ctx.fillText('网络名称 (SSID)', textX, infoY + 14);
+  ctx.fillStyle = '#000000';
+  ctx.font = valueFont;
+  ctx.fillText((ssid || 'InkFrame-Guest').slice(0, 22), textX, infoY + 34);
+
+  const passY = infoY + Math.round(74 * scale);
+  ctx.fillStyle = '#555555';
+  ctx.font = labelFont;
+  ctx.fillText('无线密码 (PASSWORD)', textX, passY);
+  ctx.fillStyle = '#000000';
+  ctx.font = valueFont;
+  const passText = !password
+    ? '开放网络（免密）'
+    : showPassword
+      ? password.slice(0, 22)
+      : '••••••••（扫码直连）';
+  ctx.fillText(passText, textX, passY + 20);
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
+  const chars = Array.from(String(text || ''));
+  let line = '';
+  let lineNum = 0;
+  for (let i = 0; i < chars.length; i++) {
+    const test = line + chars[i];
+    if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+      ctx.fillText(line, x, y + lineNum * lineHeight);
+      line = chars[i];
+      lineNum++;
+      if (lineNum >= maxLines - 1) {
+        const rest = line + chars.slice(i + 1).join('');
+        ctx.fillText(rest.slice(0, Math.max(1, line.length + 14)), x, y + lineNum * lineHeight);
+        return;
+      }
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line, x, y + lineNum * lineHeight);
 }
