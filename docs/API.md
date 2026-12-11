@@ -17,6 +17,7 @@ Node.js 本地演示服务器与 ESP32-S3 实体固件共享完全一致的 REST
 | `POST` | `/api/photos/reorder` | 更新相册顺序，Body：`{"order": ["id1", "id2"]}` |
 | `POST` | `/api/slideshow/next` | 立即切换到下一张照片（遵循顺序/随机配置） |
 | `POST` | `/api/slideshow/prev` | 立即切换到上一张照片 |
+| `GET` | `/api/weather?city=广州` | （Node 演示服务器）通过 Open-Meteo 获取城市实时天气，离线自动降级 |
 
 ## 请求示例
 
