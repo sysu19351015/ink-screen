@@ -188,3 +188,142 @@ function drawMonthCalendar(ctx, x, y, w, h, grid) {
     }
   });
 }
+
+/**
+ * 2. Literary Quote & Daily Poetry Card (horizontal or traditional vertical calligraphy style)
+ */
+export function renderQuoteCard(
+  canvas,
+  {
+    text = '行到水穷处，\n坐看云起时。',
+    author = '王维',
+    source = '终南别业',
+    seal = '清欢',
+    vertical = false,
+    date = new Date()
+  } = {}
+) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const pad = drawPaperFrame(ctx, w, h);
+
+  // Subtle decorative inner double border
+  ctx.strokeStyle = '#999999';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(pad + 8, pad + 8, w - (pad + 8) * 2, h - (pad + 8) * 2);
+
+  // Faint ink-wash mountain silhouette along bottom edge (looks gorgeous in 4-grayscale!)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pad + 9, h - pad - 9);
+  for (let x = pad + 9; x <= w - pad - 9; x += 6) {
+    const nx = (x - pad) / (w - pad * 2);
+    const ridge =
+      h - pad - 18 - Math.max(0, Math.sin(nx * Math.PI) * (h * 0.14) + Math.sin(nx * 11) * (h * 0.03));
+    ctx.lineTo(x, ridge);
+  }
+  ctx.lineTo(w - pad - 9, h - pad - 9);
+  ctx.closePath();
+  ctx.fillStyle = '#d4d4d4';
+  ctx.fill();
+  ctx.restore();
+
+  const lines = String(text || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const safeLines = lines.length ? lines : ['人间有味是清欢。'];
+
+  // Top-left date header
+  const dateStr = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(
+    date.getDate()
+  ).padStart(2, '0')}`;
+  ctx.fillStyle = '#555555';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.font = `600 ${Math.max(12, Math.round(Math.min(w, h) * 0.032))}px ${FONT_SANS}`;
+  ctx.fillText(`DAILY POETRY · ${dateStr}`, pad + 26, pad + 22);
+
+  if (vertical) {
+    // Traditional right-to-left vertical columns
+    const maxChars = Math.max(...safeLines.map((l) => l.length), 6);
+    const availH = h - pad * 2 - 110;
+    const charSize = Math.max(20, Math.min(46, Math.floor(availH / (maxChars + 1))));
+    const colGap = Math.round(charSize * 1.55);
+    const totalColsW = (safeLines.length - 1) * colGap;
+    const startX = w / 2 + totalColsW / 2;
+    const startY = pad + 68;
+
+    ctx.fillStyle = '#000000';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = `700 ${charSize}px ${FONT_SERIF}`;
+
+    safeLines.forEach((line, colIdx) => {
+      const cx = startX - colIdx * colGap;
+      for (let i = 0; i < line.length; i++) {
+        ctx.fillText(line[i], cx, startY + i * (charSize * 1.15));
+      }
+    });
+
+    // Attribution column on left
+    const attrX = startX - safeLines.length * colGap - 14;
+    const attrText = `${author || ''}${source ? ` · ${source}` : ''}`;
+    const attrSize = Math.max(14, Math.round(charSize * 0.52));
+    ctx.fillStyle = '#444444';
+    ctx.font = `500 ${attrSize}px ${FONT_SERIF}`;
+    for (let i = 0; i < Math.min(attrText.length, 14); i++) {
+      ctx.fillText(attrText[i], Math.max(pad + 34, attrX), startY + 24 + i * (attrSize * 1.15));
+    }
+  } else {
+    // Centered editorial horizontal typography
+    const longest = Math.max(...safeLines.map((l) => l.length), 8);
+    const baseSize = Math.min(
+      Math.round(h * 0.105),
+      Math.floor(((w - pad * 2 - 90) / longest) * 1.05)
+    );
+    const fontSize = Math.max(20, Math.min(52, baseSize));
+    const lineHeight = fontSize * 1.55;
+    const blockH = safeLines.length * lineHeight;
+    const startY = (h - blockH) / 2 - 14;
+
+    ctx.fillStyle = '#000000';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${fontSize}px ${FONT_SERIF}`;
+
+    safeLines.forEach((line, idx) => {
+      ctx.fillText(line, w / 2, startY + idx * lineHeight + lineHeight / 2);
+    });
+
+    // Attribution line
+    const attr = [author, source ? `《${source}》` : ''].filter(Boolean).join(' · ');
+    if (attr) {
+      ctx.fillStyle = '#444444';
+      ctx.font = `500 ${Math.max(15, Math.round(fontSize * 0.48))}px ${FONT_SERIF}`;
+      ctx.fillText(`—— ${attr}`, w / 2, startY + blockH + 26);
+    }
+  }
+
+  // Traditional carved square seal stamp in bottom-right corner
+  const stampText = String(seal || '墨韵').slice(0, 2);
+  const stampSize = Math.max(36, Math.round(Math.min(w, h) * 0.1));
+  const sx = w - pad - stampSize - 24;
+  const sy = h - pad - stampSize - 22;
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(sx, sy, stampSize, stampSize);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(sx + 3, sy + 3, stampSize - 6, stampSize - 6);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 ${Math.round(stampSize * 0.42)}px ${FONT_SERIF}`;
+  if (stampText.length === 2) {
+    ctx.fillText(stampText[0], sx + stampSize / 2, sy + stampSize * 0.31);
+    ctx.fillText(stampText[1], sx + stampSize / 2, sy + stampSize * 0.71);
+  } else {
+    ctx.fillText(stampText, sx + stampSize / 2, sy + stampSize / 2);
+  }
+}
