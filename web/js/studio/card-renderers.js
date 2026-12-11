@@ -475,3 +475,246 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
   }
   if (line) ctx.fillText(line, x, y + lineNum * lineHeight);
 }
+
+/**
+ * 4. TRMNL-Style Desk Dashboard: Live Weather + Desk Status + Editable To-Do List
+ */
+export function renderDashboardCard(
+  canvas,
+  {
+    city = '广州',
+    temperature = 22,
+    condition = '晴转多云',
+    weatherIcon = 'partly-cloudy', // 'sun' | 'partly-cloudy' | 'cloud' | 'rain' | 'snow' | 'storm'
+    humidity = 58,
+    windSpeed = 11,
+    deskStatus = '深度专注中 · 请勿打扰',
+    todos = [
+      { text: '完成 ESP32-S3 墨水屏相框调试', done: true },
+      { text: '整理周末旅行摄影照片并推送上屏', done: false },
+      { text: '阅读 30 分钟技术书籍', done: false },
+      { text: '晚上 8 点健身房慢跑 5 公里', done: false }
+    ],
+    date = new Date()
+  } = {}
+) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const pad = drawPaperFrame(ctx, w, h);
+
+  const innerX = pad + 18;
+  const innerY = pad + 14;
+  const innerW = w - (pad + 18) * 2;
+  const innerH = h - (pad + 14) * 2;
+  const grid = buildMonthGrid(date);
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+
+  // Top newspaper masthead bar
+  const headerH = Math.max(36, Math.round(innerH * 0.13));
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(innerX, innerY, innerW, headerH);
+  ctx.fillStyle = '#ffffff';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.font = `800 ${Math.max(14, Math.round(headerH * 0.48))}px ${FONT_SANS}`;
+  ctx.fillText(`INKFRAME DESK · ${grid.year}/${grid.month}/${grid.day} ${grid.weekdayCn}`, innerX + 14, innerY + headerH / 2);
+
+  ctx.textAlign = 'right';
+  ctx.font = `700 ${Math.max(14, Math.round(headerH * 0.5))}px monospace`;
+  ctx.fillText(`UPDATED ${hh}:${mm}`, innerX + innerW - 14, innerY + headerH / 2);
+
+  const bodyY = innerY + headerH + 16;
+  const bodyH = innerH - headerH - 16;
+  const isPortrait = h > w;
+
+  if (isPortrait) {
+    const weatherH = bodyH * 0.36;
+    drawWeatherPanel(ctx, innerX, bodyY, innerW, weatherH, {
+      city, temperature, condition, weatherIcon, humidity, windSpeed, deskStatus
+    });
+    ctx.beginPath();
+    ctx.moveTo(innerX, bodyY + weatherH + 8);
+    ctx.lineTo(innerX + innerW, bodyY + weatherH + 8);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    drawTodoPanel(ctx, innerX, bodyY + weatherH + 20, innerW, bodyH - weatherH - 20, todos);
+  } else {
+    const leftW = Math.round(innerW * 0.42);
+    const rightX = innerX + leftW + 22;
+    const rightW = innerW - leftW - 22;
+
+    drawWeatherPanel(ctx, innerX, bodyY, leftW, bodyH, {
+      city, temperature, condition, weatherIcon, humidity, windSpeed, deskStatus
+    });
+
+    ctx.beginPath();
+    ctx.moveTo(innerX + leftW + 10, bodyY + 4);
+    ctx.lineTo(innerX + leftW + 10, bodyY + bodyH - 4);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    drawTodoPanel(ctx, rightX, bodyY, rightW, bodyH, todos);
+  }
+}
+
+function drawWeatherPanel(ctx, x, y, w, h, info) {
+  const scale = Math.min(w / 300, h / 310);
+
+  // City header
+  ctx.fillStyle = '#000000';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.font = `700 ${Math.max(14, Math.round(20 * scale))}px ${FONT_SANS}`;
+  ctx.fillText(`📍 ${info.city}`, x, y);
+
+  // Vector weather icon + big temperature
+  const iconSize = Math.max(46, Math.round(76 * scale));
+  drawVectorWeatherIcon(ctx, x + iconSize / 2 + 4, y + Math.round(74 * scale), iconSize * 0.46, info.weatherIcon);
+
+  const tempSize = Math.max(36, Math.round(64 * scale));
+  ctx.fillStyle = '#000000';
+  ctx.font = `800 ${tempSize}px ${FONT_SANS}`;
+  ctx.fillText(`${Math.round(info.temperature)}°`, x + iconSize + 18, y + Math.round(36 * scale));
+
+  ctx.fillStyle = '#444444';
+  ctx.font = `600 ${Math.max(13, Math.round(18 * scale))}px ${FONT_SANS}`;
+  ctx.fillText(info.condition, x + iconSize + 20, y + Math.round(38 * scale) + tempSize);
+
+  // Humidity & wind strip
+  const statsY = y + Math.round(148 * scale);
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x, statsY, w, Math.round(44 * scale));
+  ctx.fillStyle = '#000000';
+  ctx.textBaseline = 'middle';
+  ctx.font = `600 ${Math.max(12, Math.round(15 * scale))}px ${FONT_SANS}`;
+  ctx.fillText(
+    `湿度 ${info.humidity}%   ·   风速 ${info.windSpeed} km/h`,
+    x + 12,
+    statsY + Math.round(22 * scale)
+  );
+
+  // Desk status pill at bottom
+  const statusY = Math.max(statsY + Math.round(60 * scale), y + h - Math.round(76 * scale));
+  const statusH = Math.min(Math.round(68 * scale), y + h - statusY);
+  if (statusH >= 32) {
+    ctx.fillStyle = '#e2e2e2';
+    ctx.fillRect(x, statusY, w, statusH);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, statusY, w, statusH);
+    ctx.fillStyle = '#000000';
+    ctx.textBaseline = 'top';
+    ctx.font = `700 ${Math.max(11, Math.round(13 * scale))}px ${FONT_SANS}`;
+    ctx.fillText('DESK STATUS', x + 10, statusY + 8);
+    ctx.font = `700 ${Math.max(13, Math.round(17 * scale))}px ${FONT_SANS}`;
+    ctx.fillText((info.deskStatus || '在线').slice(0, 18), x + 10, statusY + Math.round(28 * scale));
+  }
+}
+
+function drawVectorWeatherIcon(ctx, cx, cy, r, kind) {
+  ctx.save();
+  ctx.strokeStyle = '#000000';
+  ctx.fillStyle = '#000000';
+  ctx.lineWidth = Math.max(2, Math.round(r * 0.1));
+  ctx.lineCap = 'round';
+
+  const drawSun = (sx, sy, sr) => {
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(sx + Math.cos(a) * sr * 0.72, sy + Math.sin(a) * sr * 0.72);
+      ctx.lineTo(sx + Math.cos(a) * sr, sy + Math.sin(a) * sr);
+      ctx.stroke();
+    }
+  };
+
+  const drawCloud = (kx, ky, kr, fill = '#ffffff') => {
+    ctx.beginPath();
+    ctx.arc(kx - kr * 0.42, ky + kr * 0.12, kr * 0.36, Math.PI * 0.5, Math.PI * 1.5);
+    ctx.arc(kx - kr * 0.08, ky - kr * 0.18, kr * 0.44, Math.PI, Math.PI * 2);
+    ctx.arc(kx + kr * 0.42, ky + kr * 0.1, kr * 0.34, Math.PI * 1.5, Math.PI * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.stroke();
+  };
+
+  if (kind === 'sun') {
+    drawSun(cx, cy, r);
+  } else if (kind === 'partly-cloudy') {
+    drawSun(cx - r * 0.25, cy - r * 0.28, r * 0.65);
+    drawCloud(cx + r * 0.12, cy + r * 0.14, r * 0.85, '#ffffff');
+  } else if (kind === 'rain' || kind === 'storm') {
+    drawCloud(cx, cy - r * 0.16, r * 0.85, '#d4d4d4');
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx + i * r * 0.34, cy + r * 0.36);
+      ctx.lineTo(cx + i * r * 0.34 - r * 0.12, cy + r * 0.78);
+      ctx.stroke();
+    }
+  } else if (kind === 'snow') {
+    drawCloud(cx, cy - r * 0.16, r * 0.85, '#ffffff');
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.arc(cx + i * r * 0.34, cy + r * 0.58, r * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    drawCloud(cx, cy, r * 0.9, '#e0e0e0');
+  }
+
+  ctx.restore();
+}
+
+function drawTodoPanel(ctx, x, y, w, h, todos) {
+  const list = Array.isArray(todos) ? todos.slice(0, 7) : [];
+  const scale = Math.min(w / 380, h / 310);
+
+  ctx.fillStyle = '#000000';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.font = `800 ${Math.max(14, Math.round(20 * scale))}px ${FONT_SANS}`;
+  const doneCount = list.filter((t) => t.done).length;
+  ctx.fillText(`TODAY'S TO-DO (${doneCount}/${list.length})`, x, y);
+
+  const startY = y + Math.round(34 * scale);
+  const rowH = Math.min(Math.round(44 * scale), Math.floor((h - 38) / Math.max(1, list.length)));
+  const fontSize = Math.max(13, Math.round(17 * scale));
+  const boxSize = Math.max(14, Math.round(18 * scale));
+
+  list.forEach((item, idx) => {
+    const ry = startY + idx * rowH;
+    // Checkbox
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, ry + 3, boxSize, boxSize);
+    if (item.done) {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(x + 3, ry + 6, boxSize - 6, boxSize - 6);
+    }
+
+    // Label
+    ctx.fillStyle = item.done ? '#777777' : '#000000';
+    ctx.font = `${item.done ? '500' : '600'} ${fontSize}px ${FONT_SANS}`;
+    const label = String(item.text || '').slice(0, 24);
+    ctx.fillText(label, x + boxSize + 12, ry + 2);
+
+    if (item.done) {
+      const tw = Math.min(ctx.measureText(label).width, w - boxSize - 16);
+      ctx.beginPath();
+      ctx.moveTo(x + boxSize + 12, ry + 2 + fontSize * 0.55);
+      ctx.lineTo(x + boxSize + 12 + tw, ry + 2 + fontSize * 0.55);
+      ctx.strokeStyle = '#777777';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  });
+}
