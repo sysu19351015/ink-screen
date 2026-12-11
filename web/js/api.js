@@ -92,4 +92,9 @@ export class ApiClient {
   slideshowPrev() {
     return this._json('/api/slideshow/prev', { method: 'POST' });
   }
+
+  getWeather(city = '广州') {
+    const qs = new URLSearchParams({ city });
+    return this._json(`/api/weather?${qs.toString()}`);
+  }
 }

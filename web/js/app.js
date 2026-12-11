@@ -9,6 +9,7 @@ import { PreviewEngine } from './preview.js';
 import { isInQuietHours } from './protocol.js';
 import { SettingsForm } from './settings.js';
 import { EPaperSimulator } from './simulator.js';
+import { StudioController } from './studio/studio-controller.js';
 import { UploadQueue } from './uploader.js';
 
 const api = new ApiClient();
@@ -221,10 +222,17 @@ const settingsForm = new SettingsForm({
   onSaved: async (updated) => {
     currentConfig = updated;
     preview.setTargetSize(updated.width, updated.height);
+    studio.setTargetSize(updated.width, updated.height);
     showToast('设置已保存');
     await refreshAll({ animateSimulator: false });
   },
   onError: (msg) => showToast(`保存失败: ${msg}`)
+});
+
+const studio = new StudioController({
+  apiClient: api,
+  onPushed: () => refreshAll({ animateSimulator: true }),
+  onToast: showToast
 });
 
 document.getElementById('refreshGalleryBtn').addEventListener('click', () => refreshAll());
@@ -271,6 +279,7 @@ async function refreshAll({ animateSimulator = false } = {}) {
 
     settingsForm.populate(config);
     preview.setTargetSize(config.width, config.height);
+    studio.setTargetSize(config.width, config.height);
     gallery.render(photosRes.photos, config.currentPhotoId);
 
     const activePhoto = photosRes.photos.find((p) => p.id === config.currentPhotoId) || photosRes.photos[0];
