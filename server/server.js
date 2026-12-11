@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FrameStorage } from './storage.js';
+import { fetchCityWeather } from './weather.js';
 import { isInQuietHours } from '../web/js/protocol.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -98,6 +99,12 @@ export function createInkFrameServer({
           quietHoursActive: isInQuietHours(cfg),
           batteryPercent: 94
         });
+      }
+
+      if (pathname === '/api/weather' && method === 'GET') {
+        const city = url.searchParams.get('city') || '广州';
+        const weather = await fetchCityWeather(city);
+        return sendJson(res, 200, weather);
       }
 
       if (pathname === '/api/config' && method === 'GET') {
